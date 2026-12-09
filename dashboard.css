@@ -1,0 +1,363 @@
+﻿.db-workspace,
+.db-modal {
+    --db-border: #dedbe4;
+    --db-ink: #201d26;
+    --db-muted: #615d68;
+    --db-tint: #ede7ff;
+    color: var(--db-ink);
+    font-family: Inter, "Segoe UI", sans-serif;
+    font-size: 1rem;
+    line-height: 1.45
+}
+
+.db-workspace {
+    width: min(1180px, 92%);
+    margin: 3rem auto 5rem
+}
+
+.db-head,
+.db-panel>header,
+.db-modal-head,
+.db-row,
+.db-inline,
+.db-filters,
+.db-actions,
+.db-row-actions {
+    display: flex;
+    gap: .85rem;
+    align-items: center
+}
+
+.db-head,
+.db-panel>header,
+.db-modal-head {
+    justify-content: space-between
+}
+
+.db-head small,
+.db-row small,
+.db-metrics small {
+    display: block;
+    color: var(--db-muted);
+    font-size: .86rem
+}
+
+.db-head h1 {
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -.065em;
+    margin: .35rem 0 0
+}
+
+.db-btn,
+.db-row-actions button,
+.db-nav button,
+.db-close {
+    font: inherit;
+    font-weight: 600;
+    color: var(--db-ink);
+    cursor: pointer;
+    border: 1px solid var(--db-border);
+    border-radius: .6rem;
+    background: #fff;
+    padding: .55rem .9rem;
+    text-decoration: none;
+    line-height: 1.35
+}
+
+.db-btn:hover,
+.db-row-actions button:hover,
+.db-close:hover {
+    background: var(--db-tint)
+}
+
+.db-btn.db-primary {
+    color: white;
+    background: var(--db-ink);
+    border-color: var(--db-ink)
+}
+
+.db-btn.db-primary:hover {
+    background: #463852
+}
+
+.db-workspace button:disabled,
+.db-modal button:disabled {
+    opacity: .55;
+    cursor: default
+}
+
+.db-nav {
+    display: flex;
+    gap: .25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--db-border);
+    margin: 2rem 0 1.5rem;
+    padding: 0 0 .6rem
+}
+
+.db-nav button {
+    font-size: .94rem;
+    border: 0;
+    background: transparent;
+    white-space: nowrap
+}
+
+.db-nav button[aria-current="page"],
+.db-nav button:hover {
+    background: var(--db-tint)
+}
+
+.db-content,
+.db-form,
+.db-field,
+.db-grow {
+    display: grid;
+    gap: .9rem
+}
+
+.db-content {
+    gap: 1.25rem
+}
+
+.db-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: .8rem
+}
+
+.db-metrics>div,
+.db-panel {
+    border: 1px solid var(--db-border);
+    border-radius: 1rem;
+    background: white;
+    padding: 1.35rem
+}
+
+.db-metrics>div:first-child {
+    background: var(--db-tint)
+}
+
+.db-metrics strong {
+    display: block;
+    font-size: clamp(1.4rem, 3vw, 2.15rem);
+    letter-spacing: -.05em;
+    margin-top: .6rem
+}
+
+.db-panel h2,
+.db-modal h2 {
+    font-size: 1.32rem;
+    line-height: 1.2;
+    letter-spacing: -.035em;
+    margin: 0
+}
+
+.db-panel>header {
+    margin-bottom: 1rem
+}
+
+.db-row {
+    padding: .85rem 0;
+    border-top: 1px solid var(--db-border);
+    flex-wrap: wrap;
+    overflow-wrap: anywhere
+}
+
+.db-grow {
+    flex: 1 1 9rem;
+    gap: .15rem
+}
+
+.db-grow p,
+.db-panel p {
+    margin: .35rem 0
+}
+
+.db-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .24rem .6rem;
+    border-radius: 1rem;
+    background: #eeedf1;
+    color: #4c4657;
+    text-transform: capitalize;
+    font-size: .8rem
+}
+
+.db-pill-published,
+.db-pill-verified,
+.db-pill-paid,
+.db-pill-active {
+    background: #e1f3df;
+    color: #315532
+}
+
+.db-pill-pending,
+.db-pill-requested {
+    background: #fff0ce;
+    color: #79551c
+}
+
+.db-pill-rejected,
+.db-pill-disabled {
+    background: #fbe5e2;
+    color: #823a30
+}
+
+.db-row-actions {
+    gap: .4rem;
+    flex-wrap: wrap
+}
+
+.db-row-actions button {
+    font-size: .85rem
+}
+
+.db-empty {
+    background: #f7f6fa;
+    color: var(--db-muted);
+    border-radius: .6rem;
+    padding: 1.4rem
+}
+
+.db-thumb {
+    width: 3.65rem;
+    height: 3.65rem;
+    border-radius: .5rem;
+    object-fit: cover
+}
+
+.db-filters,
+.db-inline,
+.db-actions {
+    flex-wrap: wrap;
+    margin: .8rem 0
+}
+
+.db-workspace :is(input, select, textarea),
+.db-modal :is(input, select, textarea) {
+    font: inherit;
+    color: var(--db-ink);
+    border: 1px solid #c8c4ce;
+    border-radius: .55rem;
+    background: #fff;
+    padding: .6rem .75rem;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box
+}
+
+.db-field {
+    font-size: .95rem;
+    font-weight: 600;
+    gap: .32rem
+}
+
+.db-field :is(input, textarea, select) {
+    width: 100%;
+    font-weight: 400
+}
+
+.db-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: .85rem
+}
+
+.db-form {
+    max-width: 48rem
+}
+
+.db-form>.db-btn {
+    justify-self: start
+}
+
+.db-chart {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, auto) 1fr auto;
+    align-items: center;
+    gap: 1rem;
+    margin: .8rem 0
+}
+
+.db-chart>div {
+    background: #efedf4;
+    border-radius: 12px;
+    height: .75rem;
+    overflow: hidden
+}
+
+.db-chart i {
+    background: #916cdb;
+    display: block;
+    height: 100%
+}
+
+.db-modal {
+    border: 1px solid var(--db-border);
+    border-radius: 1rem;
+    width: min(34rem, 92vw);
+    max-height: 86vh;
+    overflow: auto;
+    padding: 1.5rem;
+    background: white;
+    box-sizing: border-box
+}
+
+.db-modal::backdrop {
+    background: rgb(25 17 38 / 48%)
+}
+
+.db-modal-head {
+    margin-bottom: 1rem
+}
+
+.db-close {
+    padding: .22rem .65rem;
+    font-size: 1.35rem
+}
+
+.db-error {
+    background: #fbe5e2;
+    color: #78352b;
+    border-radius: .6rem;
+    padding: .8rem;
+    margin-bottom: 1rem
+}
+
+@media(max-width:620px) {
+    .db-workspace {
+        margin: 1.75rem auto 3rem
+    }
+
+    .db-panel,
+    .db-metrics>div {
+        padding: 1rem
+    }
+
+    .db-chart {
+        font-size: .85rem;
+        gap: .5rem
+    }
+
+    .db-workspace .db-row-actions {
+        justify-content: flex-end
+    }
+
+    .db-head {
+        gap: .4rem
+    }
+
+    .db-head .db-btn {
+        font-size: .9rem
+    }
+
+    .db-row {
+        gap: .55rem
+    }
+
+    .db-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
