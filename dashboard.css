@@ -361,3 +361,159 @@
         grid-template-columns: repeat(2, minmax(0, 1fr))
     }
 }
+.db-metrics>div>small+strong+small {
+    margin-top: .35rem
+}
+
+.db-split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem
+}
+
+.db-chart-total {
+    color: var(--db-muted);
+    margin: 0 0 1rem
+}
+
+.db-chart-total strong {
+    color: var(--db-ink);
+    font-size: 1.35rem;
+    letter-spacing: -.03em
+}
+
+/* Monthly columns: thin marks, 2px gap, rounded data end on the baseline */
+.db-columns {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2px;
+    height: 14rem;
+    padding-top: 2.6rem
+}
+
+.db-col {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: .4rem;
+    outline: none;
+    cursor: default
+}
+
+.db-col-track {
+    border-bottom: 1px solid var(--db-border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-radius: 4px 4px 0 0
+}
+
+.db-col-track i {
+    display: block;
+    width: min(70%, 2.6rem);
+    min-height: 0;
+    background: #916cdb;
+    border-radius: 4px 4px 0 0
+}
+
+.db-col small {
+    text-align: center;
+    color: var(--db-muted);
+    font-size: .75rem
+}
+
+.db-col:hover .db-col-track,
+.db-col:focus-visible .db-col-track {
+    background: #f4f1fa
+}
+
+.db-col:hover i,
+.db-col:focus-visible i {
+    background: #6b3fb5
+}
+
+.db-tip {
+    position: absolute;
+    bottom: calc(100% - 2.2rem);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--db-ink);
+    color: #fff;
+    font-size: .78rem;
+    border-radius: .45rem;
+    padding: .35rem .55rem;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 2
+}
+
+.db-tip b {
+    display: block;
+    font-size: .9rem
+}
+
+.db-col:hover .db-tip,
+.db-col:focus-visible .db-tip {
+    opacity: 1
+}
+
+.db-share {
+    padding: .55rem 0
+}
+
+.db-share-head {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    font-size: .94rem;
+    margin-bottom: .4rem;
+    overflow-wrap: anywhere
+}
+
+.db-share-head small {
+    color: var(--db-muted);
+    font-size: .8rem;
+    margin-left: .25rem
+}
+
+.db-bar {
+    background: #efedf4;
+    border-radius: 4px;
+    height: .55rem;
+    overflow: hidden
+}
+
+.db-bar i {
+    display: block;
+    height: 100%;
+    background: #916cdb;
+    border-radius: 0 4px 4px 0
+}
+
+.db-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem
+}
+
+.db-table :is(th, td) {
+    text-align: left;
+    padding: .5rem 0;
+    border-top: 1px solid var(--db-border)
+}
+
+.db-table td:last-child,
+.db-table th:last-child {
+    text-align: right
+}
+
+@media(max-width:620px) {
+    .db-columns {
+        height: 10rem
+    }
+
+    .db-col small {
+        font-size: .62rem
+    }
+}

@@ -44,8 +44,15 @@ async function send(path, { method = 'GET', body, token } = {}) {
   return data;
 }
 
-export async function signIn(email, password) {
-  const { token, user } = await send('/auth/login', { method: 'POST', body: { email, password } });
+export async function signIn(login, password) {
+  const { token, user } = await send('/auth/login', { method: 'POST', body: { login, password } });
+  startSession(token, user);
+  return user;
+}
+
+// Creates a customer or creator account, then signs it in
+export async function register({ name, username, email, password, role }) {
+  const { token, user } = await send('/auth/register', { method: 'POST', body: { name, username, email, password, role } });
   startSession(token, user);
   return user;
 }

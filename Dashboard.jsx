@@ -78,13 +78,112 @@ function Categories({ categories, add, remove, busy }) {
     <input name="name" required maxLength="60" aria-label="New category name" placeholder="Category name" /><button className="db-btn db-primary" disabled={busy}>Add category</button></form>
     {categories.map(name=><div className="db-row" key={name}><strong className="db-grow">{name}</strong><button className="db-btn" disabled={busy} onClick={()=>remove(name)}>Remove</button></div>)}</Section>;
 }
+// Fills gaps so the time axis is continuous: the last `count` months up to now
+function monthSeries(rows, field, count = 12) {
+  const byMonth = Object.fromEntries((rows || []).map(r => [r.month, Number(r[field]) || 0]));
+  const now = new Date();
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
+    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    return { key, label: d.toLocaleDateString("en-IN", { month: "short" }), year: d.getFullYear(), value: byMonth[key] || 0 };
+  });
+}
+function MonthChart({ title, rows, field, empty }) {
+  const data = monthSeries(rows, field);
+  const total = data.reduce((sum, m) => sum + m.value, 0);
+  const peak = Math.max(...data.map(m => m.value));
+  const [table, setTable] = useState(false);
+  return <Section title={title} aside={total > 0 && <button className="db-btn" onClick={() => setTable(!table)}>{table ? "Show chart" : "Show table"}</button>}>
+    {total === 0 ? <Empty>{empty}</Empty> : table
+      ? <table className="db-table"><thead><tr><th>Month</th><th>Amount</th></tr></thead><tbody>{data.map(m => <tr key={m.key}><td>{m.label} {m.year}</td><td>{money(m.value)}</td></tr>)}</tbody></table>
+      : <><p className="db-chart-total"><strong>{money(total)}</strong> in the last 12 months · best month {money(peak)}</p>
+        <div className="db-columns" role="list" aria-label={title}>{data.map(m => <div role="listitem" tabIndex={0} key={m.key} className="db-col" aria-label={m.label + " " + m.year + ": " + money(m.value)}>
+          <span className="db-tip">{m.label} {m.year}<b>{money(m.value)}</b></span>
+          <div className="db-col-track"><i style={{ height: (m.value / peak * 100) + "%" }} /></div>
+          <small>{m.label}</small>
+        </div>)}</div></>}
+  </Section>;
+}
+function ShareBars({ title, rows, empty, unit = "sold" }) {
+  const list = (rows || []).slice(0, 6);
+  const total = (rows || []).reduce((sum, r) => sum + Number(r.gross), 0);
+  const peak = Math.max(1, ...list.map(r => Number(r.gross)));
+  return <Section title={title}>{list.length ? list.map(r => <div className="db-share" key={r.name} title={r.name + ": " + money(r.gross) + " · " + r.sales + " " + unit}>
+    <div className="db-share-head"><strong>{r.name}</strong><span>{money(r.gross)} <small>{total ? Math.round(Number(r.gross) / total * 100) : 0}% · {r.sales} {unit}</small></span></div>
+    <div className="db-bar"><i style={{ width: (Number(r.gross) / peak * 100) + "%" }} /></div>
+  </div>) : <Empty>{empty}</Empty>}</Section>;
+}
+function Metrics({ items }) {
+  return <div className="db-metrics">{items.map(([title, value, note]) => <div key={title}><small>{title}</small><strong>{value ?? 0}</strong>{note && <small>{note}</small>}</div>)}</div>;
+}
 function Overview({ stats, admin }) {
-  const metrics=admin ? [["Total sales",stats.sales],["Transaction volume",money(stats.gross)],["Commission",money(stats.commission)],["Registered users",stats.usersCount],["Creators",stats.creatorsCount],["Published products",stats.publishedCount],["Refunded orders",stats.refunds]] : [["Products sold",stats.sales],["Gross sales",money(stats.gross)],["Commission",money(stats.commission)],["Your earnings",money(stats.earnings)],["Available payout",money(stats.available)]];
-  const months=(stats.monthly||[]).slice(-12);
-  const peak=Math.max(1,...months.map(m=>m.gross));
-  return <><div className="db-metrics">{metrics.map(([title,value])=><div key={title}><small>{title}</small><strong>{value ?? 0}</strong></div>)}</div>
-    <Section title="Monthly sales">{months.length ? months.map(m=><div className="db-chart" key={m.month}><span>{m.month}</span><div><i style={{width:Math.max(0,m.gross/peak*100)+"%"}} /></div><strong>{money(m.gross)}</strong></div>) : <Empty>Monthly totals appear after the first sale.</Empty>}</Section>
-    <Section title="Product performance">{stats.products?.length ? stats.products.map(p=><div className="db-row" key={p.id}><strong className="db-grow">{p.title}</strong><span>{p.sales} sold</span><strong>{money(p.gross)}</strong></div>) : <Empty>No product sales yet.</Empty>}</Section></>;
+  const rating = stats.averageRating == null ? "—" : Number(stats.averageRating).toFixed(1) + " / 5";
+  const metrics = admin ? [
+    ["Transaction volume", money(stats.gross), stats.paidOrders + " paid orders"],
+    ["Platform commission", money(stats.commission)],
+    ["Creator earnings", money(stats.earnings)],
+    ["Average order", money(stats.averageOrder)],
+    ["Registered users", stats.usersCount, stats.creatorsCount + " creators"],
+    ["Buying customers", stats.customersCount],
+    ["Published products", stats.publishedCount],
+    ["Pending payouts", money(stats.pendingPayouts)],
+    ["Refunded orders", stats.refunds],
+  ] : [
+    ["Your earnings", money(stats.earnings), "after " + money(stats.commission) + " commission"],
+    ["Available payout", money(stats.available), Number(stats.pendingPayouts) > 0 ? money(stats.pendingPayouts) + " pending" : null],
+    ["Gross sales", money(stats.gross), stats.sales + " items sold"],
+    ["Customers", stats.customersCount, stats.paidOrders + " orders"],
+    ["Average order", money(stats.averageOrder)],
+    ["Average rating", rating, (stats.reviews?.length || 0) + " reviews"],
+    ["Published products", stats.publishedCount],
+    ["Refunded orders", stats.refunds],
+  ];
+  const products = (stats.products || []).filter(p => p.sales > 0).map(p => ({ name: p.title, sales: p.sales, gross: p.gross })).sort((a, b) => b.gross - a.gross);
+  return <>
+    <Metrics items={metrics} />
+    <MonthChart title={admin ? "Monthly transaction volume" : "Monthly earnings"} rows={stats.monthly} field={admin ? "gross" : "earnings"} empty="Monthly totals appear after the first sale." />
+    <div className="db-split">
+      <ShareBars title="Top products" rows={products} empty="No product sales yet." />
+      {admin ? <ShareBars title="Top creators" rows={stats.creators} empty="No creator sales yet." />
+             : <ShareBars title="Sales by category" rows={stats.categories} empty="No category sales yet." />}
+    </div>
+    {admin && <ShareBars title="Sales by category" rows={stats.categories} empty="No category sales yet." />}
+  </>;
+}
+function CustomerOverview({ stats }) {
+  return <>
+    <Metrics items={[
+      ["Total spent", money(stats.spent), stats.paidOrders + " paid orders"],
+      ["Assets owned", stats.itemsOwned],
+      ["Saved with coupons", money(stats.saved)],
+      ["Average order", money(stats.averageOrder)],
+      ["Reviews written", stats.reviews],
+      ["Refunded orders", stats.refunds],
+    ]} />
+    <MonthChart title="Monthly spending" rows={stats.monthly} field="gross" empty="Your monthly spending appears after your first purchase." />
+    <div className="db-split">
+      <ShareBars title="Spending by category" rows={stats.categories} unit="bought" empty="No purchases yet." />
+      <ShareBars title="Favourite creators" rows={stats.creators} unit="bought" empty="No purchases yet." />
+    </div>
+    <Section title="Recent orders">{stats.recent?.length ? stats.recent.map(o => <div className="db-row" key={o.id}><div className="db-grow"><strong>{o.items?.map(i => i.title).join(", ") || o.id}</strong><small>{date(o.createdAt)}</small></div><strong>{money(o.total)}</strong><Pill>{o.refundStatus || o.status}</Pill></div>) : <Empty>You haven’t placed any orders yet.</Empty>}</Section>
+  </>;
+}
+function CustomerDashboard({ user, api, notify }) {
+  const [stats, setStats] = useState(null), [error, setError] = useState(""), [tab, setTab] = useState("Overview"), [busy, setBusy] = useState(false);
+  const load = useCallback(() => api("/analytics/me").then(s => { setStats(s); setError(""); }).catch(e => setError(e.message)), [api]);
+  useEffect(() => { load(); }, [load, user.id]);
+  async function saveProfile(event) {
+    event.preventDefault();
+    setBusy(true);
+    try { await api("/profile", { method: "PATCH", body: Object.fromEntries(new FormData(event.currentTarget)) }); notify?.("Profile saved."); }
+    catch (e) { notify?.(e.message); } finally { setBusy(false); }
+  }
+  return <div className="db-workspace"><header className="db-head"><div><small>{user.name}</small><h1>My dashboard</h1></div></header>
+    <nav className="db-nav" aria-label="Dashboard sections">{["Overview", "Profile"].map(t => <button key={t} aria-current={t === tab ? "page" : undefined} onClick={() => setTab(t)}>{t}</button>)}</nav>
+    {error && <div role="alert" className="db-error">{error} <button className="db-btn" onClick={load}>Retry</button></div>}
+    {tab === "Overview" && (!stats ? !error && <Empty>Loading your dashboard…</Empty> : <div className="db-content"><CustomerOverview stats={stats} /></div>)}
+    {tab === "Profile" && <div className="db-content"><Section title="Profile details"><form className="db-form" onSubmit={saveProfile}><FormField title="Display name"><input required maxLength={80} name="name" defaultValue={user.name} /></FormField><FormField title="Bio"><textarea rows={4} name="bio" maxLength={1000} defaultValue={user.bio} /></FormField><button disabled={busy} className="db-btn db-primary">Save profile</button></form></Section></div>}
+  </div>;
 }
 function Coupons({stats,products,busy,run,admin}) {
   const [type,setType]=useState("percent");
@@ -109,7 +208,10 @@ function Transactions({stats,admin,busy,run}){
   const orders=stats.orders||[];
   return <Section title="Sales history" aside={<button className="db-btn" onClick={()=>exportOrders(orders)}>Export CSV</button>}>{orders.length?orders.map(o=><div className="db-row" key={o.id}><div className="db-grow"><strong>{o.items?.map(i=>i.title).join(", ") || o.id}</strong><small>{date(o.createdAt)} · {o.id}</small>{o.refundReason && <small>Refund request · {o.refundReason}</small>}</div><strong>{money(o.total)}</strong><Pill>{o.refundStatus || o.status}</Pill>{admin && ["pending","requested"].includes(o.refundStatus) && <div className="db-row-actions">{[true,false].map(approved=><button disabled={busy} key={String(approved)} onClick={()=>run("/orders/"+pathId(o.id)+"/refund","PATCH",{approved},"Refund decision saved.")}>{approved?"Approve refund":"Decline"}</button>)}</div>}</div>):<Empty>No orders yet.</Empty>}</Section>;
 }
-export default function Dashboard({user,api,notify,refresh,categories:initialCategories=[]}) {
+export default function Dashboard(props) {
+  return props.user.role==="customer" ? <CustomerDashboard {...props}/> : <Workspace {...props}/>;
+}
+function Workspace({user,api,notify,refresh,categories:initialCategories=[]}) {
   const admin=user.role==="admin";
   const [tab,setTab]=useState("Overview"),[manage,setManage]=useState(null),[stats,setStats]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[editor,setEditor]=useState(undefined);
   const load=useCallback(async()=>{const [m,s]=await Promise.all([api("/manage"),api("/analytics")]);setManage(m);setStats(s);setError("");},[api,user.id]);
