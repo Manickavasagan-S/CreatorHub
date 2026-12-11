@@ -22,9 +22,17 @@ public class AuthController {
     public record Profile(String name, String bio) {
     }
 
+    public record Registration(String name, String username, String email, String password, String role) {
+    }
+
     @PostMapping("/auth/login")
     public AuthService.Session login(@RequestBody Credentials body) {
         return auth.signIn(body.login(), body.password());
+    }
+
+    @PostMapping("/auth/register")
+    public AuthService.Session register(@RequestBody Registration body) {
+        return auth.register(body.name(), body.username(), body.email(), body.password(), body.role());
     }
 
     @PostMapping("/auth/logout")

@@ -27,7 +27,7 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/login", "/api/files/*", "/uploads/images/**", "/error").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/files/*", "/uploads/images/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((request, response, error) -> {
                     response.setStatus(401);

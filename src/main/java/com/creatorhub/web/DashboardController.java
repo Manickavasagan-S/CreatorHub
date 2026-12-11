@@ -36,6 +36,12 @@ public class DashboardController {
         return dashboard.analytics(user);
     }
 
+    /** Purchase analytics for the signed-in shopper. Any role can see their own. */
+    @GetMapping("/analytics/me")
+    public DashboardService.Spending spending(@AuthenticationPrincipal User user) {
+        return dashboard.spending(user);
+    }
+
     @PatchMapping("/moderate/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Product moderate(@PathVariable String id, @RequestBody StatusBody body) {

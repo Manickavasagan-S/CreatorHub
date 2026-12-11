@@ -13,12 +13,19 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class AuthService {
     private static final Duration SESSION_LENGTH = Duration.ofHours(12);
+    private static final Pattern USERNAME = Pattern.compile("[a-z0-9_.-]{3,60}");
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+    /** Roles a visitor may pick when signing up. Admins are only created from .env. */
+    private static final Set<String> SIGNUP_ROLES = Set.of("customer", "creator");
 
     private final UserRepository users;
     private final AuthTokenRepository tokens;
@@ -44,6 +51,36 @@ public class AuthService {
         row.setExpiresAt(Instant.now().plus(SESSION_LENGTH));
         tokens.save(row);
         return new Session(token, user);
+    }
+
+    /** Creates a customer or creator account and signs it in. */
+    public Session register(String name, String username, String email, String password, String role) {
+        String displayName = Checks.clean(name);
+        String login = Checks.clean(username).toLowerCase(Locale.ROOT);
+        String mail = Checks.clean(email).toLowerCase(Locale.ROOT);
+        String kind = Checks.clean(role).toLowerCase(Locale.ROOT);
+        Checks.check(!displayName.isEmpty() && displayName.length() <= 80, "Enter a name of up to 80 characters.");
+        Checks.check(USERNAME.matcher(login).matches(),
+                "Username must be 3-60 characters: letters, numbers, dot, dash or underscore.");
+        Checks.check(mail.length() <= 255 && EMAIL.matcher(mail).matches(), "Enter a valid email address.");
+        Checks.check(password != null && password.length() >= 8 && password.length() <= 72,
+                "Password must be 8-72 characters.");
+        Checks.check(SIGNUP_ROLES.contains(kind), "Choose a customer or creator account.");
+        if (users.findByUsername(login).isPresent() || users.findByEmail(login).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "That username is taken.");
+        }
+        if (users.findByEmail(mail).isPresent() || users.findByUsername(mail).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "An account with that email already exists.");
+        }
+        User user = new User();
+        user.setId(UUID.randomUUID().toString());
+        user.setName(displayName);
+        user.setUsername(login);
+        user.setEmail(mail);
+        user.setPasswordHash(passwords.encode(password));
+        user.setRole(kind);
+        users.save(user);
+        return signIn(login, password);
     }
 
     public void signOut(String token) {

@@ -42,11 +42,23 @@ public class DashboardService {
                             List<OrderItem> items) {
     }
 
+    /** Sales grouped by a label such as a category or a creator. */
+    public record Share(String name, long sales, BigDecimal gross) {
+    }
+
     public record Analytics(int sales, BigDecimal gross, BigDecimal earnings, BigDecimal commission,
                             BigDecimal available, List<Month> monthly, List<ProductSales> products,
                             List<OrderView> orders, List<Payout> payouts, List<Coupon> coupons,
                             List<Review> reviews, long usersCount, long creatorsCount,
-                            long publishedCount, long refunds) {
+                            long publishedCount, long refunds, long paidOrders, BigDecimal averageOrder,
+                            long customersCount, Double averageRating, BigDecimal pendingPayouts,
+                            List<Share> categories, List<Share> creators) {
+    }
+
+    /** A shopper's own purchase history in numbers. */
+    public record Spending(long orders, long paidOrders, long itemsOwned, BigDecimal spent, BigDecimal saved,
+                           BigDecimal averageOrder, long refunds, long reviews, List<Month> monthly,
+                           List<Share> categories, List<Share> creators, List<Purchase> recent) {
     }
 
     public record CouponForm(String code, String type, String value, String limit, String minimum,
@@ -132,14 +144,75 @@ public class DashboardService {
         BigDecimal withdrawn = sum(payoutRows.stream().filter(p -> !p.getStatus().equals("rejected")).toList(),
                 Payout::getAmount);
         Set<String> productIds = new HashSet<>(listed.stream().map(Product::getId).toList());
+        List<Review> reviewRows = reviews.findAllByOrderByCreatedAtDesc().stream()
+                .filter(r -> productIds.contains(r.getProductId())).toList();
+        Map<String, String> categoryOf = categoryOf(sold);
+        BigDecimal gross = sum(sold, OrderItem::getNet);
 
-        return new Analytics(sold.size(), sum(sold, OrderItem::getNet), earnings, sum(sold, OrderItem::getCommission),
+        return new Analytics(sold.size(), gross, earnings, sum(sold, OrderItem::getCommission),
                 earnings.subtract(withdrawn), new ArrayList<>(monthly.values()), performance, views, payoutRows,
                 coupons.findAll().stream().filter(c -> admin || user.getId().equals(c.getCreatorId())).toList(),
-                reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> productIds.contains(r.getProductId())).toList(),
+                reviewRows,
                 users.count(), users.countByRole("creator"),
                 listed.stream().filter(p -> p.getStatus().equals("published")).count(),
-                views.stream().filter(o -> o.status().equals("refunded")).count());
+                views.stream().filter(o -> o.status().equals("refunded")).count(),
+                paid.size(), average(gross, paid.size()),
+                paid.stream().map(OrderView::userId).distinct().count(),
+                reviewRows.isEmpty() ? null : reviewRows.stream().mapToInt(Review::getRating).average().orElse(0),
+                sum(payoutRows.stream().filter(p -> p.getStatus().equals("pending")).toList(), Payout::getAmount),
+                shares(sold, i -> categoryOf.getOrDefault(i.getProductId(), "Other")),
+                admin ? shares(sold, i -> i.getCreator() == null ? "Unknown creator" : i.getCreator()) : List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public Spending spending(User user) {
+        List<Purchase> mine = orders.findByUserIdOrderByCreatedAtDesc(user.getId());
+        List<Purchase> paid = mine.stream().filter(o -> "paid".equals(o.getStatus())).toList();
+        List<OrderItem> bought = paid.stream().flatMap(o -> o.getItems().stream()).toList();
+        BigDecimal spent = sum(paid, o -> o.getTotal() == null ? BigDecimal.ZERO : o.getTotal());
+
+        Map<String, Month> monthly = new TreeMap<>();
+        for (Purchase o : paid) {
+            Instant when = o.getPaidAt() != null ? o.getPaidAt() : o.getCreatedAt();
+            String month = when.toString().substring(0, 7);
+            Month row = monthly.getOrDefault(month, new Month(month, money(BigDecimal.ZERO), money(BigDecimal.ZERO)));
+            BigDecimal total = o.getTotal() == null ? BigDecimal.ZERO : o.getTotal();
+            monthly.put(month, new Month(month, row.gross().add(total), row.earnings()));
+        }
+        Map<String, String> categoryOf = categoryOf(bought);
+        return new Spending(mine.size(), paid.size(), bought.stream().map(OrderItem::getProductId).distinct().count(),
+                spent, sum(paid, o -> o.getDiscount() == null ? BigDecimal.ZERO : o.getDiscount()),
+                average(spent, paid.size()),
+                mine.stream().filter(o -> "refunded".equals(o.getStatus())).count(),
+                reviews.findAllByOrderByCreatedAtDesc().stream().filter(r -> user.getId().equals(r.getUserId())).count(),
+                new ArrayList<>(monthly.values()),
+                shares(bought, i -> categoryOf.getOrDefault(i.getProductId(), "Other")),
+                shares(bought, i -> i.getCreator() == null ? "Unknown creator" : i.getCreator()),
+                mine.stream().limit(5).toList());
+    }
+
+    private Map<String, String> categoryOf(List<OrderItem> items) {
+        Set<String> ids = new HashSet<>(items.stream().map(OrderItem::getProductId).toList());
+        Map<String, String> result = new HashMap<>();
+        products.findAllById(ids).forEach(p -> result.put(p.getId(), p.getCategory()));
+        return result;
+    }
+
+    /** Groups sold lines by a label, largest gross first. */
+    private static List<Share> shares(List<OrderItem> items, Function<OrderItem, String> label) {
+        Map<String, List<OrderItem>> groups = new HashMap<>();
+        for (OrderItem item : items) {
+            groups.computeIfAbsent(label.apply(item), k -> new ArrayList<>()).add(item);
+        }
+        return groups.entrySet().stream()
+                .map(e -> new Share(e.getKey(), e.getValue().size(),
+                        sum(e.getValue(), i -> i.getNet() == null ? i.getPrice() : i.getNet())))
+                .sorted(Comparator.comparing(Share::gross).reversed())
+                .toList();
+    }
+
+    private static BigDecimal average(BigDecimal total, long count) {
+        return count == 0 ? money(BigDecimal.ZERO) : total.divide(BigDecimal.valueOf(count), 2, java.math.RoundingMode.HALF_UP);
     }
 
     private static <T> BigDecimal sum(List<T> rows, Function<T, BigDecimal> field) {
